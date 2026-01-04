@@ -367,7 +367,12 @@ impl SecretKey {
         // Constant-time ops not required:
         // https://github.com/RustCrypto/traits/issues/1227
         let rpk = Option::from(p256::PublicKey::from_encoded_point(&rep)).unwrap_or(lpk);
-        (rpk != lpk).then(|| DHKey(ecdh::diffie_hellman(&self.0, rpk.as_affine())))
+        // Use black_box to prevent buggy compiler optimizations
+        if core::hint::black_box(rpk) == core::hint::black_box(lpk) {
+            None
+        } else {
+            Some(DHKey(ecdh::diffie_hellman(&self.0, rpk.as_affine())))
+        }
     }
 }
 
